@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Meine Apps</title>
+<meta name="claude:search" content="Zentrales Menü mit Kacheln für selbst gebaute Web-Apps (Haushaltsbuch, Kapitalanlagen, Lexika, Chatraum, Lernhelfer). Man sucht nach Name oder Stichwort und startet die App per Knopf; fehlende Links lassen sich direkt eintragen. Schlichtes helles und dunkles Design.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#5b6570;--ac:#1f6feb;--bd:#dde1e6;--chip:#eaf1fe;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--card:#1d2127;--tx:#e8eaed;--mu:#9aa4af;--ac:#5b9dff;--bd:#2d333b;--chip:#22304a}}
+:root[data-theme="dark"]{--bg:#14171b;--card:#1d2127;--tx:#e8eaed;--mu:#9aa4af;--ac:#5b9dff;--bd:#2d333b;--chip:#22304a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:8px 0 12px}
+input[type=search],input[type=url]{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card h2{font-size:1.05rem;margin:0}
+.card p{margin:0;color:var(--mu);font-size:.93rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--chip);color:var(--ac);border:0;border-radius:99px;padding:3px 10px;font:inherit;font-size:.8rem;cursor:pointer}
+.row{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:9px;padding:9px 14px;font:inherit;text-decoration:none;cursor:pointer}
+.btn.off{background:var(--bd);color:var(--mu);cursor:default}
+.btn.sec{background:transparent;color:var(--ac);border:1px solid var(--bd)}
+.note{color:var(--mu);font-size:.85rem;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Meine Apps</h1>
+<input type="search" id="q" placeholder="Suchen: Name oder Stichwort …" aria-label="Suche">
+<div class="grid" id="grid"></div>
+<p class="note" id="count"></p>
+<p class="note">Links, die du hier einträgst, werden nur in diesem Browser gespeichert. Dauerhaft kannst du sie in der Liste <code>APPS</code> im Quelltext eintragen.</p>
+</main>
+<script>
+const APPS=[
+{id:"haushaltsbuch",name:"Haushaltsbuch",desc:"Einnahmen und Ausgaben fürs Handy, mit Monatslisten und Dauerbuchungen.",kw:["Finanzen","Monatslisten","Dauerbuchungen","Excel","Handy"],url:""},
+{id:"kapitalanlagen",name:"Kapitalanlagen",desc:"Verwaltung von Festgeld und ähnlichen Anlagen mit Zinsauswertung je Jahr.",kw:["Finanzen","Festgeld","Zinsen","Fälligkeiten","Excel-Export","Import"],url:""},
+{id:"ki-lexikon",name:"KI-Lexikon",desc:"Begriffe rund um KI nachschlagen und per Quiz üben.",kw:["Lexikon","Quiz","CSV-Export","Firebase","Firestore"],url:""},
+{id:"link-katalog",name:"Link-Katalog",desc:"Sammlung nützlicher Links, nach Themen geordnet.",kw:["Links","Schnäppchen","PC-Tipps","Haushaltstricks","Handyeinstellungen","Export/Import"],url:""},
+{id:"linux-lexikon",name:"Linux-Lexikon",desc:"Datenbank mit Linux-Begriffen, Beispielen, Fotos und Links.",kw:["Lexikon","Linux","Kategorien","Suche","localStorage","Export/Import"],url:""},
+{id:"chatraum",name:"Chatraum",desc:"Chat ohne Anmeldung, zeitlich begrenzt, mit Foto- und Dokument-Upload.",kw:["Chat","Upload","Download","Admin","Vercel"],url:""},
+{id:"physik-lernhelfer",name:"Physik-Lernhelfer",desc:"Lernhilfe mit Schülerseite und Lehrerbereich, nutzt Material aus Google Docs.",kw:["Physik","Cloudflare Worker","Schule","Lehrerbereich","Google Docs"],url:""}
+];
+let saved={},editing=null;
+try{saved=JSON.parse(localStorage.getItem("appurls")||"{}")}catch(e){saved={}}
+function store(){try{localStorage.setItem("appurls",JSON.stringify(saved))}catch(e){}}
+const q=document.getElementById("q"),grid=document.getElementById("grid"),count=document.getElementById("count");
+function urlOf(a){return saved[a.id]||a.url||""}
+function el(t,c,x){const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n}
+function render(){
+  const s=q.value.trim().toLowerCase();
+  const list=APPS.filter(a=>!s||(a.name+" "+a.desc+" "+a.kw.join(" ")).toLowerCase().includes(s));
+  grid.textContent="";
+  list.forEach(a=>{
+    const c=el("div","card");
+    c.appendChild(el("h2","",a.name));
+    c.appendChild(el("p","",a.desc));
+    const ch=el("div","chips");
+    a.kw.forEach(k=>{const b=el("button","chip",k);b.onclick=()=>{q.value=k;render()};ch.appendChild(b)});
+    c.appendChild(ch);
+    const u=urlOf(a);
+    if(editing===a.id){
+      const i=document.createElement("input");i.type="url";i.placeholder="https://…";i.value=u;c.appendChild(i);
+      const r=el("div","row");
+      const ok=el("button","btn","Speichern");
+      ok.onclick=()=>{const v=i.value.trim();if(v===""){delete saved[a.id]}else if(/^https?:\/\//i.test(v)){saved[a.id]=v}else{i.value="";i.placeholder="Bitte mit https:// beginnen";return}store();editing=null;render()};
+      const no=el("button","btn sec","Abbrechen");no.onclick=()=>{editing=null;render()};
+      r.append(ok,no);c.appendChild(r);
+    }else{
+      const r=el("div","row");
+      if(u){const l=el("a","btn","Starten");l.href=u;l.target="_blank";l.rel="noopener";r.appendChild(l)}
+      else r.appendChild(el("span","btn off","Link fehlt"));
+      const e=el("button","btn sec",u?"Link ändern":"Link eintragen");e.onclick=()=>{editing=a.id;render()};
+      r.appendChild(e);c.appendChild(r);
+    }
+    grid.appendChild(c);
+  });
+  count.textContent=list.length+" von "+APPS.length+" Apps";
+}
+q.addEventListener("input",render);
+render();
+</script>
+</body>
+</html>
