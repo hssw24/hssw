@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Meine Apps</title>
+<meta name="claude:search" content="Zentrales Menü mit Kacheln für selbst gebaute Web-Apps (Haushaltsbuch, Kapitalanlagen, Lexika, Chatraum, Lernhelfer). Man sucht nach Name oder Stichwort und startet die App per Knopf; fehlende Links lassen sich direkt eintragen. Schlichtes helles und dunkles Design.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#5b6570;--ac:#1f6feb;--bd:#dde1e6;--chip:#eaf1fe;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--card:#1d2127;--tx:#e8eaed;--mu:#9aa4af;--ac:#5b9dff;--bd:#2d333b;--chip:#22304a}}
+:root[data-theme="dark"]{--bg:#14171b;--card:#1d2127;--tx:#e8eaed;--mu:#9aa4af;--ac:#5b9dff;--bd:#2d333b;--chip:#22304a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:8px 0 12px}
+input[type=search],input[type=url]{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card h2{font-size:1.05rem;margin:0}
+.card p{margin:0;color:var(--mu);font-size:.93rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--chip);color:var(--ac);border:0;border-radius:99px;padding:3px 10px;font:inherit;font-size:.8rem;cursor:pointer}
+.row{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:9px;padding:9px 14px;font:inherit;text-decoration:none;cursor:pointer}
+.btn.off{background:var(--bd);color:var(--mu);cursor:default}
+.btn.sec{background:transparent;color:var(--ac);border:1px solid var(--bd)}
+.note{color:var(--mu);font-size:.85rem;margin-top:14px}
+input[type=text],textarea,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;box-sizing:border-box}
+#groups{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip.on{background:var(--ac);color:#fff}
+.top{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.grp{font-size:.75rem;color:var(--mu)}
+</style>
+</head>
+<body>
+<main>
+<h1>Meine Apps</h1>
+<input type="search" id="q" placeholder="Suchen: Name oder Stichwort …" aria-label="Suche">
+<div id="groups"></div>
+<div class="top"><button class="btn sec" id="addBtn">+ Neue App</button><button class="btn sec" id="saveBtn">Sichern / Wiederherstellen</button></div>
+<div id="panel"></div>
+<div class="grid" id="grid"></div>
+<p class="note" id="count"></p>
+<p class="note">Änderungen (Beschreibung, Link, Gruppe, neue Apps) werden nur in diesem Browser gespeichert. Mit „Sichern“ kannst du sie als Text kopieren und später wieder einlesen.</p>
+</main>
+<script>
+// ===== BEREICH 1: APPS MIT EIGENER BESCHREIBUNG =====
+// Für Apps, die einen eigenen Text brauchen (z. B. mehrere Apps in einem Repo).
+// Neue App: Zeile am Ende kopieren, vor der Zeile mit ]; einfügen. Die Zeile davor braucht am Ende ein Komma!
+// Beispiel: {id:"meine-app",name:"Meine App",desc:"Was sie macht.",kw:["Stichwort"],url:"https://meine-app.vercel.app"}
+const APPS=[
+{id:"haushaltsbuch",name:"Haushaltsbuch",desc:"Einnahmen und Ausgaben fürs Handy, mit Monatslisten und Dauerbuchungen.",kw:["Finanzen","Monatslisten","Dauerbuchungen","Excel","Handy"],url:"https://hssw.vercel.app/haushaltsbuch.html"},
+{id:"kapitalanlagen",name:"Kapitalanlagen",desc:"Verwaltung von Festgeld und ähnlichen Anlagen mit Zinsauswertung je Jahr.",kw:["Finanzen","Festgeld","Zinsen","Fälligkeiten","Excel-Export","Import"],url:"https://hssw.vercel.app/kapitalanlagen.html"},
+{id:"ki-lexikon",name:"KI-Lexikon",desc:"Begriffe rund um KI nachschlagen und per Quiz üben.",kw:["Lexikon","Quiz","CSV-Export","Firebase","Firestore"],url:""},
+{id:"link-katalog",name:"Link-Katalog",desc:"Sammlung nützlicher Links, nach Themen geordnet.",kw:["Links","Schnäppchen","PC-Tipps","Haushaltstricks","Handyeinstellungen","Export/Import"],url:"https://hssw.vercel.app/link-sammlung.html"},
+{id:"linux-lexikon",name:"Linux-Lexikon",desc:"Datenbank mit Linux-Begriffen, Beispielen, Fotos und Links.",kw:["Lexikon","Linux","Kategorien","Suche","localStorage","Export/Import"],url:"https://linuxlex.vercel.app"},
+{id:"chatraum",name:"Chatraum",desc:"Chat ohne Anmeldung, zeitlich begrenzt, mit Foto- und Dokument-Upload.",kw:["Chat","Upload","Download","Admin","Vercel"],url:""},
+{id:"physik-lernhelfer",name:"Physik-Lernhelfer",desc:"Lernhilfe mit Schülerseite und Lehrerbereich, nutzt Material aus Google Docs.",kw:["Physik","Cloudflare Worker","Schule","Lehrerbereich","Google Docs"],url:""},
+{id:"hssw-start",name:"Startseite (Repo hssw)",desc:"Hauptseite des Repos „hssw“ auf Vercel. Dort liegen auch appstart 1–9, watxt und Testseiten (Inhalt noch nicht geprüft).",kw:["Vercel","Startseite","appstart","watxt"],url:"https://hssw.vercel.app"},
+{id:"vhs",name:"VHS Physik (Repo vhs)",desc:"Physik-Lernmaterial der VHS Hameln-Pyrmont: Aggregatzustände-Quizze, Motor-Animationen und Bilder.",kw:["Physik","Quiz","Aggregatzustände","Motoren","VHS"],url:"https://vhs-sepia.vercel.app"},
+{id:"glernhelfer",name:"Lernhelfer (Repo Glernhelfer)",desc:"Lernhelfer mit Supabase-Anbindung und mehreren HTML-Varianten (Inhalt noch nicht geprüft).",kw:["Lernhelfer","Supabase","Varianten","2026-10"],url:"https://glernhelfer.vercel.app"},
+{id:"vhshapy",name:"Vhshapy",desc:"Vercel-App aus dem Repo Vhshapy (Inhalt noch nicht geprüft).",kw:["Vercel"],url:"https://vhshapy.vercel.app"},
+{id:"testseitefv",name:"Testseite (Repo testseitefv)",desc:"Kleine Testseite mit einer index.html auf Vercel.",kw:["Vercel","Test"],url:"https://testseitefv.vercel.app"},
+{id:"my-counter-app",name:"my-counter-app",desc:"Zähler-App aus Juli 2024. Die Beschreibung auf GitHub lautet „Antschrei“.",kw:["Vercel","2024-07","Zähler","counter"],url:"https://my-counter-app-ko1e.vercel.app"}
+// >>> HIER NEUE APP EINFÜGEN (Komma nach der vorherigen Zeile nicht vergessen) <<<
+];
+const REPOS=[["10erm","10erm.vercel.app","2025-03"],["1x1","1x1-psi.vercel.app","2024-10"],["1x1top","1x1top.vercel.app","2025-02"],["3Menu","3menu.vercel.app","2025-11"],["4MenuC","4menuc.vercel.app","2025-11"],["aei","","2024-12"],["aeiou","","2024-12"],["auth","auth-liart-phi.vercel.app","2025-12"],["bis10minus","bis10minus.vercel.app","2024-10"],["bis10plus","bis10plus.vercel.app","2024-10"],["Chat","chathm.vercel.app","2025-11"],["counter-p","counter-p-five.vercel.app","2026-12"],["db","db-henna.vercel.app","2024-10"],["dbx","dbx-xi.vercel.app","2024-10"],["doh","doh-rho.vercel.app","2024-10"],["ee10ue","ee10ue.vercel.app","2024-11"],["fetch","fetch-one-lyart.vercel.app","2025-11"],["FetchmG","fetchmg.vercel.app","2025-11"],["firebase-crud-app","firebase-crud-app-ebon.vercel.app","2024-07","Firebase"],["firebase-vercel-project","firebase-vercel-project.vercel.app","2024-07","Firebase"],["firebaseC","firebasec.vercel.app","2025-11","Firebase"],["firebaseG","firebaseg.vercel.app","2025-11","Firebase"],["Fmelden","fmelden.vercel.app","2026-01"],["formatp","formatp.vercel.app","2025-12"],["geld","geld-pi.vercel.app","2024-10"],["gsaf","gsaf.vercel.app","2025-03"],["gsba","gsba.vercel.app","2025-08"],["gyrm","gyrm.vercel.app","2024-12"],["hprev","hprev.vercel.app","2025-12"],["Hsswbu","hsswbu.vercel.app","2026-01"],["hsswchat","hsswchat.vercel.app","2026-11"],["hsswKonto","hsswkonto.vercel.app","2026-11"],["index.html-Firebase-Experimente","","2024-07","Firebase"],["js-buch","js-buch.vercel.app","2024-07"],["kartei","karteix.vercel.app","2026-02"],["keyf2a","keyf2a.vercel.app","2025-03"],["keyf3c","keyf3c.vercel.app","2025-03"],["kgg-20","kgg-20.vercel.app","2024-10"],["quizp1","quizp1.vercel.app","2026-01"],["reatai","reatai.vercel.app","2022-10"],["rund10","rund10.vercel.app","2025-02"],["rund100","rund100.vercel.app","2024-11"],["saxx","saxx-blush.vercel.app","2025-02"],["saxx23","saxx23.vercel.app","2025-02"],["saxx3s","saxx3s.vercel.app","2025-02"],["silbe4","silbe4.vercel.app","2024-12"],["silbe5","silbe5.vercel.app","2024-12"],["silbe6","silbe6.vercel.app","2024-12"],["silbenauswahl","silbenauswahl.vercel.app","2024-07"],["silbenauswahl2","silbenauswahl2.vercel.app","2024-08"],["silbenauswahl3","silbenauswahl3.vercel.app","2024-09"],["ssub1s","ssub1s.vercel.app","2025-03"],["test","","2024-10"],["ue-geld","ue-geld.vercel.app","2025-05"],["ue-geld2","ue-geld2.vercel.app","2025-05"],["ueGewichte","ue-gewichte.vercel.app","2025-03"],["ueGewichte2","ue-gewichte2.vercel.app","2025-03"],["ueGewichte3","ue-gewichte3.vercel.app","2025-03"],["ueKomGew-s","ue-kom-gew-s.vercel.app","2025-05"],["ueLaengen","ue-laengen.vercel.app","2025-04"],["uelaengen2","ue-laengen2.vercel.app","2025-04"],["ueLaengen3","ue-laengen3.vercel.app","2025-04"],["ueLaengen4","ue-laengen4.vercel.app","2025-04"],["ueLaengen5","ue-laengen5.vercel.app","2025-04"],["uelaengen6","ue-laengen6.vercel.app","2025-04"],["ueLaengen7","ue-laengen7.vercel.app","2025-04"],["uhr","uhr.vercel.app","2024-10"],["uhr1","uhr1.vercel.app","2024-10"],["uhr2","uhr2.vercel.app","2024-10"],["uhr3","uhr3.vercel.app","2024-10"],["uplo","uplo-mauve.vercel.app","2025-12"],["VerliebteZahlen","verliebte-zahlen.vercel.app","2024-07"],["vlp","vlp-eight.vercel.app","2024-10"],["vor1x1","vor1x1.vercel.app","2025-02"],["xexp","xexp.vercel.app","2025-03"],["zehnerplus","zehnerplus.vercel.app","2024-07"],["klb","klb-kappa.vercel.app","2025-12"],["klb1","klb1.vercel.app","2025-12"],["komplett","komplett.vercel.app","2025-03"],["mem","mem-green.vercel.app","2024-10"],["mem2","mem2.vercel.app","2024-10"],["mem3","mem3.vercel.app","2024-10"],["names-counter-2a","names-counter-2a.vercel.app","2024-07"],["lsuex","lsuex.vercel.app","2024-10"],["m1x1","m1x1.vercel.app","2024-10"],["mama5er","mama5er.vercel.app","2025-03"],["mamax","mamax.vercel.app","2025-03"],["mamaxo","mamaxo.vercel.app","2025-05"],["mein2024-2","mein2024-2.vercel.app","2024-07"],["obst","obst-one.vercel.app","2024-07"],["pb100","pb100.vercel.app","2024-10"],["pb1000","pb1000.vercel.app","2024-10"],["pdfc","pdfc-eight.vercel.app","2025-12"],["personen-verwalten","","2024-07"]];
+// ===== BEREICH 2: NEUE REPOS HIER EINTRAGEN =====
+// Pro Repo eine Zeile, jeweils mit Komma am Ende:
+//   ["Repo-Name","adresse.vercel.app","2026-12"],
+// Ohne Vercel-Link:         ["Repo-Name","","2026-12"],
+// Mit Zusatz-Stichwort:     ["Repo-Name","adresse.vercel.app","2026-12","Stichwort"],
+// (Die Adresse ohne https:// eintragen.)
+const NEU=[
+// >>> HIER NEUE REPOS EINFÜGEN <<<
+];
+// ===== ENDE BEREICH 2 =====
+REPOS.concat(NEU).forEach(r=>APPS.push({id:"repo-"+r[0],name:r[0],desc:(r[1]?"Vercel-App":"Repo ohne Vercel-Link")+" aus dem Repo „"+r[0]+"“, erstellt "+r[2]+". Noch ohne Beschreibung.",kw:[r[1]?"Vercel":"ohne Link",r[2]].concat(r[3]||[]),url:r[1]?"https://"+r[1]:""}));
+// ===== BEREICH 3: GRUPPEN =====
+// Hier ordnest du Apps dauerhaft einer Gruppe zu (Name genau wie in der Kachel, in Anführungszeichen).
+// Apps, die hier nirgends stehen, landen in „Unklar“. Zum Verschieben im Menü selbst: Kachel → „Bearbeiten“.
+const GROUPS={
+"Finanzen":["haushaltsbuch","kapitalanlagen","geld","ue-geld","ue-geld2","hsswKonto"],
+"Rechnen üben":["1x1","1x1top","vor1x1","m1x1","bis10plus","bis10minus","rund10","rund100","zehnerplus","pb100","pb1000","10erm","ee10ue"],
+"Größen und Uhr":["ueLaengen","uelaengen2","ueLaengen3","ueLaengen4","ueLaengen5","uelaengen6","ueLaengen7","ueGewichte","ueGewichte2","ueGewichte3","ueKomGew-s","uhr","uhr1","uhr2","uhr3"],
+"Lesen und Silben":["silbe4","silbe5","silbe6","silbenauswahl","silbenauswahl2","silbenauswahl3","ssub1s"],
+"Spiele":["mem","mem2","mem3","mama5er","mamax","mamaxo","VerliebteZahlen","obst"],
+"Zähler":["my-counter-app","names-counter-2a","counter-p"],
+"Datenbank und Login":["firebase-crud-app","firebase-vercel-project","firebaseC","firebaseG","db","dbx","auth","fetch","FetchmG","Fmelden","index.html-Firebase-Experimente"],
+"Lexika":["ki-lexikon","linux-lexikon","kartei","js-buch"],
+"Physik und Schule":["vhs","glernhelfer","physik-lernhelfer"],
+"Chat":["Chat","hsswchat","chatraum"],
+"Startseiten und Menüs":["hssw-start","3Menu","4MenuC","komplett","klb","klb1","testseitefv"],
+"Werkzeuge":["pdfc","uplo","formatp","personen-verwalten","link-katalog"]
+};
+// ===== ENDE BEREICH 3 =====
+const UNKLAR="Unklar",GNAMES=Object.keys(GROUPS).concat([UNKLAR]),LOOK={};
+Object.keys(GROUPS).forEach(g=>GROUPS[g].forEach(n=>{LOOK[n]=g}));
+let st={o:{},c:[]},editing=null,filter="",panel="";
+try{const s=JSON.parse(localStorage.getItem("appmenu2")||"null");if(s&&s.o){st=s}else{const old=JSON.parse(localStorage.getItem("appurls")||"{}");for(const k in old){st.o[k]={url:old[k]}}}}catch(e){}
+function store(){try{localStorage.setItem("appmenu2",JSON.stringify(st))}catch(e){}}
+const q=document.getElementById("q"),grid=document.getElementById("grid"),count=document.getElementById("count"),groupsEl=document.getElementById("groups"),panelEl=document.getElementById("panel");
+function all(){return APPS.concat(st.c)}
+function ov(a){return st.o[a.id]||{}}
+function urlOf(a){return ov(a).url||a.url||""}
+function descOf(a){return ov(a).desc!==undefined?ov(a).desc:a.desc}
+function groupOf(a){return ov(a).group||a.group||LOOK[a.id]||LOOK[a.id.replace(/^repo-/,"")]||LOOK[a.name]||UNKLAR}
+function el(t,c,x){const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n}
+function field(tag,type,ph,val){const n=document.createElement(tag);if(type)n.type=type;n.placeholder=ph;n.value=val||"";if(tag==="textarea")n.rows=3;return n}
+function groupSelect(val){const g=document.createElement("select");GNAMES.forEach(n=>{const o=el("option","",n);o.value=n;g.appendChild(o)});g.value=val;return g}
+function okUrl(v){return v===""||/^https?:\/\//i.test(v)}
+function card(a){
+  const c=el("div","card"),u=urlOf(a),d=descOf(a);
+  c.appendChild(el("h2","",a.name));
+  if(editing===a.id){
+    const t=field("textarea","","Beschreibung …",d),i=field("input","url","Link https://…",u),g=groupSelect(groupOf(a));
+    c.append(t,i,g);
+    const r=el("div","row"),ok=el("button","btn","Speichern"),no=el("button","btn sec","Abbrechen");
+    ok.onclick=()=>{const v=i.value.trim();if(!okUrl(v)){i.value="";i.placeholder="Bitte mit https:// beginnen";return}st.o[a.id]={desc:t.value,url:v,group:g.value};store();editing=null;render()};
+    no.onclick=()=>{editing=null;render()};
+    r.append(ok,no);
+    if(a.custom){const del=el("button","btn sec","Löschen");del.onclick=()=>{st.c=st.c.filter(x=>x.id!==a.id);delete st.o[a.id];store();editing=null;render()};r.appendChild(del)}
+    c.appendChild(r);return c;
+  }
+  c.appendChild(el("span","grp",groupOf(a)));
+  c.appendChild(el("p","",d||"Noch ohne Beschreibung."));
+  const ch=el("div","chips");
+  a.kw.forEach(k=>{const b=el("button","chip",k);b.onclick=()=>{q.value=k;render()};ch.appendChild(b)});
+  c.appendChild(ch);
+  const r=el("div","row");
+  if(u){const l=el("a","btn","Starten");l.href=u;l.target="_blank";l.rel="noopener";r.appendChild(l)}else{r.appendChild(el("span","btn off","Link fehlt"))}
+  const e=el("button","btn sec","Bearbeiten");e.onclick=()=>{editing=a.id;render()};
+  r.appendChild(e);c.appendChild(r);return c;
+}
+function render(){
+  const s=q.value.trim().toLowerCase(),list0=all(),cnt={};
+  list0.forEach(a=>{const g=groupOf(a);cnt[g]=(cnt[g]||0)+1});
+  groupsEl.textContent="";
+  ["Alle"].concat(GNAMES).forEach(g=>{
+    const n=g==="Alle"?list0.length:(cnt[g]||0),on=g==="Alle"?!filter:filter===g;
+    const b=el("button","chip"+(on?" on":""),g+" ("+n+")");
+    b.onclick=()=>{filter=g==="Alle"?"":g;render()};
+    groupsEl.appendChild(b);
+  });
+  const list=list0.filter(a=>(!filter||groupOf(a)===filter)&&(!s||(a.name+" "+descOf(a)+" "+a.kw.join(" ")+" "+groupOf(a)).toLowerCase().includes(s)));
+  grid.textContent="";
+  list.forEach(a=>grid.appendChild(card(a)));
+  count.textContent=list.length+" von "+list0.length+" Apps";
+}
+function showPanel(){
+  panelEl.textContent="";
+  if(panel==="add"){
+    const p=el("div","panel"),n=field("input","text","Name der App",""),u=field("input","url","Link https://… (optional)",""),g=groupSelect(UNKLAR),d=field("textarea","","Beschreibung (optional)",""),ok=el("button","btn","Hinzufügen");
+    ok.onclick=()=>{const v=u.value.trim(),nm=n.value.trim();if(!nm){n.placeholder="Bitte einen Namen eingeben";return}if(!okUrl(v)){u.value="";u.placeholder="Bitte mit https:// beginnen";return}
+      st.c.push({id:"neu-"+Date.now(),name:nm,desc:d.value,kw:["neu"],url:v,group:g.value,custom:true});store();panel="";showPanel();render()};
+    p.append(n,u,g,d,ok);panelEl.appendChild(p);
+  }else if(panel==="save"){
+    const p=el("div","panel"),t=field("textarea","","",JSON.stringify(st)),a=el("button","btn sec","Text auswählen"),b=el("button","btn","Einlesen");
+    t.rows=6;
+    a.onclick=()=>{t.focus();t.select()};
+    b.onclick=()=>{try{const s=JSON.parse(t.value);if(s&&s.o&&Array.isArray(s.c)){st=s;store();panel="";showPanel();render()}else{t.placeholder="Das ist kein gültiger Sicherungstext."}}catch(e){t.value="";t.placeholder="Das ist kein gültiger Sicherungstext."}};
+    p.append(el("p","grp","Zum Sichern: Text auswählen, kopieren und irgendwo ablegen. Zum Wiederherstellen: gesicherten Text hier einfügen und „Einlesen“ drücken."),t,a,b);panelEl.appendChild(p);
+  }
+}
+document.getElementById("addBtn").onclick=()=>{panel=panel==="add"?"":"add";showPanel()};
+document.getElementById("saveBtn").onclick=()=>{panel=panel==="save"?"":"save";showPanel()};
+q.addEventListener("input",render);
+render();
+</script>
+</body>
+</html>
